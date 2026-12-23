@@ -1,0 +1,66 @@
+[
+  {
+    "signature": "public.fp_referral_code_for(text)",
+    "sha256": "1824457b5a9aaaee535b0541274066b2694faa47e4ed3ff808d07f6c929c60bd",
+    "owner": "postgres",
+    "return_type": "text",
+    "language": "plpgsql",
+    "securityDefiner": false
+  },
+  {
+    "signature": "public.play_cost_for_shares(numeric, numeric, numeric, numeric)",
+    "sha256": "c08e5ce3f6bc74719888bb1ff31f04c31ba78fa45ada0b01a81365a2efc60d48",
+    "owner": "postgres",
+    "return_type": "numeric",
+    "language": "sql",
+    "securityDefiner": false
+  },
+  {
+    "signature": "public.play_implied_probs(numeric[])",
+    "sha256": "730cb8bc37716fb1cdce5d2ea8b958826d13f9569a545062eaf4e216af5416ba",
+    "owner": "postgres",
+    "return_type": "numeric[]",
+    "language": "sql",
+    "securityDefiner": false
+  },
+  {
+    "signature": "public.play_normalize_wallet(text)",
+    "sha256": "92911bb7ee0d0c79d8508ff94063f40cd1bec3d62a1ef767fa029e90fd9d14af",
+    "owner": "postgres",
+    "return_type": "text",
+    "language": "sql",
+    "securityDefiner": false
+  },
+  {
+    "signature": "public.play_shares_for_stake(numeric, numeric, numeric, numeric)",
+    "sha256": "76da716bac7caa58c09d940c8d89b7f8a563f0aa1df52cd37e7900740cd9309e",
+    "owner": "postgres",
+    "return_type": "numeric",
+    "language": "plpgsql",
+    "securityDefiner": false
+  },
+  {
+    "signature": "public.play_week_start(timestamp with time zone)",
+    "sha256": "70625744c139c5954ee79b859f1d88cd7f00410653ae324e47cba895b4ce9d43",
+    "owner": "postgres",
+    "return_type": "timestamp with time zone",
+    "language": "sql",
+    "securityDefiner": false
+  },
+  {
+    "signature": "public.set_updated_at()",
+    "sha256": "52f055ec3aefb6fea51c908c7030def120ef6395041e622e13b31704590fea39",
+    "owner": "postgres",
+    "return_type": "trigger",
+    "language": "plpgsql",
+    "securityDefiner": false
+  },
+  {
+    "signature": "public.sync_binary_outcome_supplies()",
+    "sha256": "8bf49ca12202bf3d369c360f2e7e5e18ad8cda3a905200ca2f782a045bff1586",
+    "owner": "postgres",
+    "return_type": "trigger",
+    "language": "plpgsql",
+    "securityDefiner": false
+  }
+]

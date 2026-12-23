@@ -1,17 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { adminWalletFromRequest } from "@/lib/admin";
 
-const supabaseAdmin = createClient(
+const database = () => createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 );
 
-const ADMIN_PUBKEY = process.env.NEXT_PUBLIC_FUNMARKET_ADMIN_PUBKEY || "2FuGyidfE3N1tAf6vWFFystFcEVRp4WydHTmFr71pA9Y";
-
 export async function POST(req: NextRequest) {
+  const actor = await adminWalletFromRequest(req);
+  if (!actor) return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers: { "Cache-Control": "no-store" } });
   try {
+    const supabaseAdmin = database();
     const body = await req.json();
-    const { market_address, action, reason, admin_wallet } = body;
+    const { market_address, action, reason } = body;
 
     if (!market_address) {
       return NextResponse.json({ error: "market_address required" }, { status: 400 });
@@ -19,10 +21,6 @@ export async function POST(req: NextRequest) {
 
     if (!action || !["block", "unblock"].includes(action)) {
       return NextResponse.json({ error: "action must be 'block' or 'unblock'" }, { status: 400 });
-    }
-
-    if (admin_wallet && admin_wallet !== ADMIN_PUBKEY) {
-      return NextResponse.json({ error: "Unauthorized wallet" }, { status: 403 });
     }
 
     const { data: market, error: fetchError } = await supabaseAdmin
@@ -51,12 +49,11 @@ export async function POST(req: NextRequest) {
           is_blocked: true,
           blocked_reason: reason || "Blocked by admin",
           blocked_at: nowIso,
-          blocked_by: admin_wallet || ADMIN_PUBKEY,
+          blocked_by: actor,
         })
         .eq("market_address", market_address);
 
       if (updateError) {
-        console.error("Block update error:", updateError);
         return NextResponse.json({ error: "Failed to block market" }, { status: 500 });
       }
 
@@ -78,7 +75,6 @@ export async function POST(req: NextRequest) {
         .eq("market_address", market_address);
 
       if (updateError) {
-        console.error("Unblock update error:", updateError);
         return NextResponse.json({ error: "Failed to unblock market" }, { status: 500 });
       }
 
@@ -88,13 +84,14 @@ export async function POST(req: NextRequest) {
         market_address,
       });
     }
-  } catch (e: any) {
-    console.error("Block API error:", e);
-    return NextResponse.json({ error: e?.message || "Internal error" }, { status: 500 });
+  } catch {
+    return NextResponse.json({ error: "Block operation unavailable" }, { status: 500 });
   }
 }
 
 export async function GET(req: NextRequest) {
+  // Existing public moderation status read: no mutation or administrator data.
+  const supabaseAdmin = database();
   const { searchParams } = new URL(req.url);
   const market_address = searchParams.get("market_address");
 

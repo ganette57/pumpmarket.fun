@@ -4,7 +4,7 @@ import type { NextRequest } from "next/server";
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
-  // Protect /admin (except /admin/login)
+  // Navigation only. Sensitive APIs independently verify the signed session.
   if (pathname.startsWith("/admin") && !pathname.startsWith("/admin/login")) {
     const hasSession = req.cookies.get("admin_session")?.value;
     if (!hasSession) {

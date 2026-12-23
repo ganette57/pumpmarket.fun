@@ -1,0 +1,175 @@
+ ⚠ Warning: Next.js inferred your workspace root, but it may not be correct.
+ We detected multiple lockfiles and selected the directory of /private/tmp/funmarket-release1-20261211/package-lock.json as the root directory.
+ To silence this warning, set `outputFileTracingRoot` in your Next.js config, or consider removing one of the lockfiles if it's not needed.
+   See https://nextjs.org/docs/app/api-reference/config/next-config-js/output#caveats for more information.
+ Detected additional lockfiles:
+   * /private/tmp/funmarket-release1-20261211/app/package-lock.json
+
+   ▲ Next.js 15.5.29
+
+   Creating an optimized production build ...
+Browserslist: browsers data (caniuse-lite) is 12 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+ ⚠ Compiled with warnings in 26.7s
+
+./node_modules/viem/node_modules/ox/_esm/tempo/internal/virtualMasterPool.js
+Critical dependency: the request of a dependency is an expression
+
+Import trace for requested module:
+./node_modules/viem/node_modules/ox/_esm/tempo/internal/virtualMasterPool.js
+./node_modules/viem/node_modules/ox/_esm/tempo/VirtualMaster.js
+./node_modules/viem/node_modules/ox/_esm/tempo/index.js
+./node_modules/viem/_esm/tempo/chainConfig.js
+./node_modules/viem/_esm/chains/definitions/tempo.js
+./node_modules/viem/_esm/chains/index.js
+./node_modules/x402/dist/esm/chunk-3EQVFRKV.mjs
+./node_modules/x402/dist/esm/client/index.mjs
+./node_modules/@privy-io/react-auth/dist/esm/index.mjs
+./src/components/privy/PrivyAppProvider.tsx
+
+./node_modules/viem/node_modules/ox/_esm/tempo/internal/virtualMasterPool.js
+Critical dependency: the request of a dependency is an expression
+
+Import trace for requested module:
+./node_modules/viem/node_modules/ox/_esm/tempo/internal/virtualMasterPool.js
+./node_modules/viem/node_modules/ox/_esm/tempo/VirtualMaster.js
+./node_modules/viem/node_modules/ox/_esm/tempo/index.js
+./node_modules/viem/_esm/tempo/chainConfig.js
+./node_modules/viem/_esm/chains/definitions/tempo.js
+./node_modules/viem/_esm/chains/index.js
+./node_modules/x402/dist/esm/chunk-3EQVFRKV.mjs
+./node_modules/x402/dist/esm/client/index.mjs
+./node_modules/@privy-io/react-auth/dist/esm/index.mjs
+./src/components/wallet/FunMarketWalletProvider.tsx
+./src/app/dashboard/page.tsx
+
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/31) ...
+   Generating static pages (7/31)
+   Generating static pages (15/31)
+   Generating static pages (23/31)
+ ✓ Generating static pages (31/31)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                      Size  First Load JS
+┌ ƒ /                                         21.4 kB        1.29 MB
+├ ƒ /_not-found                                  1 kB         106 kB
+├ ƒ /admin                                      166 B         108 kB
+├ ƒ /admin/login                              1.34 kB         924 kB
+├ ƒ /admin/overview                           43.6 kB        1.02 MB
+├ ƒ /admin/rewards                            4.16 kB         927 kB
+├ ƒ /affiliate                                3.67 kB         114 kB
+├ ƒ /api/admin/active-markets                   336 B         105 kB
+├ ƒ /api/admin/auth                             336 B         105 kB
+├ ƒ /api/admin/flash-crypto                     336 B         105 kB
+├ ƒ /api/admin/live-micro/trigger               336 B         105 kB
+├ ƒ /api/admin/live-sessions                    336 B         105 kB
+├ ƒ /api/admin/live-sessions/disable            336 B         105 kB
+├ ƒ /api/admin/live-sessions/restore            336 B         105 kB
+├ ƒ /api/admin/market/approve                   336 B         105 kB
+├ ƒ /api/admin/market/approve/commit            336 B         105 kB
+├ ƒ /api/admin/market/block                     336 B         105 kB
+├ ƒ /api/admin/market/cancel                    336 B         105 kB
+├ ƒ /api/admin/market/cancel/commit             336 B         105 kB
+├ ƒ /api/admin/overview                         336 B         105 kB
+├ ƒ /api/admin/play-contests/audit              336 B         105 kB
+├ ƒ /api/admin/play-contests/cancel             336 B         105 kB
+├ ƒ /api/admin/play-contests/close              336 B         105 kB
+├ ƒ /api/admin/play-contests/create             336 B         105 kB
+├ ƒ /api/admin/play-contests/current            336 B         105 kB
+├ ƒ /api/admin/play-contests/freeze             336 B         105 kB
+├ ƒ /api/admin/play-contests/preview            336 B         105 kB
+├ ƒ /api/admin/play-contests/result/update      336 B         105 kB
+├ ƒ /api/admin/play-contests/verify             336 B         105 kB
+├ ƒ /api/admin/referrals                        336 B         105 kB
+├ ƒ /api/admin/referrals/challenge              336 B         105 kB
+├ ƒ /api/admin/reports                          336 B         105 kB
+├ ƒ /api/admin/resolved                         336 B         105 kB
+├ ƒ /api/cron/finalize-no-disputes              336 B         105 kB
+├ ƒ /api/cron/stale-no-propose                  336 B         105 kB
+├ ƒ /api/explorer/flash-markets                 336 B         105 kB
+├ ƒ /api/feed/returns                           336 B         105 kB
+├ ƒ /api/flash-crypto/graduation                336 B         105 kB
+├ ƒ /api/flash-crypto/price                     336 B         105 kB
+├ ƒ /api/home                                   336 B         105 kB
+├ ƒ /api/live-sessions/[id]/market              336 B         105 kB
+├ ƒ /api/live-sessions/[id]/queue               336 B         105 kB
+├ ƒ /api/live-sessions/[id]/status              336 B         105 kB
+├ ƒ /api/markets/contest                        336 B         105 kB
+├ ƒ /api/markets/propose                        336 B         105 kB
+├ ƒ /api/markets/report                         336 B         105 kB
+├ ƒ /api/play/auth/logout                       336 B         105 kB
+├ ƒ /api/play/auth/nonce                        336 B         105 kB
+├ ƒ /api/play/auth/privy                        336 B         105 kB
+├ ƒ /api/play/auth/verify                       336 B         105 kB
+├ ƒ /api/play/contest                           336 B         105 kB
+├ ƒ /api/play/history                           336 B         105 kB
+├ ƒ /api/play/leaderboard                       336 B         105 kB
+├ ƒ /api/play/markets                           336 B         105 kB
+├ ƒ /api/play/markets/activity                  336 B         105 kB
+├ ƒ /api/play/markets/history                   336 B         105 kB
+├ ƒ /api/play/position-payouts                  336 B         105 kB
+├ ƒ /api/play/profile                           336 B         105 kB
+├ ƒ /api/play/quote                             336 B         105 kB
+├ ƒ /api/play/season/rollover                   336 B         105 kB
+├ ƒ /api/play/settings                          336 B         105 kB
+├ ƒ /api/play/settle                            336 B         105 kB
+├ ƒ /api/play/settlement-preview                336 B         105 kB
+├ ƒ /api/play/state                             336 B         105 kB
+├ ƒ /api/play/trade                             336 B         105 kB
+├ ƒ /api/real/leaderboard                       336 B         105 kB
+├ ƒ /api/real/road                              336 B         105 kB
+├ ƒ /api/real/sol-price                         336 B         105 kB
+├ ƒ /api/referral-financial/activity-tick       336 B         105 kB
+├ ƒ /api/referral-financial/eligibility         336 B         105 kB
+├ ƒ /api/referral-financial/enroll              336 B         105 kB
+├ ƒ /api/referral-financial/payout-package      336 B         105 kB
+├ ƒ /api/referral-financial/reconcile           336 B         105 kB
+├ ƒ /api/referral-financial/summary             336 B         105 kB
+├ ƒ /api/referral-financial/sync                336 B         105 kB
+├ ƒ /api/referral-financial/wallet/challenge    336 B         105 kB
+├ ƒ /api/referral-financial/wallet/revoke       336 B         105 kB
+├ ƒ /api/referral-financial/wallet/verify       336 B         105 kB
+├ ƒ /api/referral-financial/webhook             336 B         105 kB
+├ ƒ /api/rewards/award-trade                    336 B         105 kB
+├ ƒ /api/rewards/complete-task                  336 B         105 kB
+├ ƒ /api/rewards/daily-checkin                  336 B         105 kB
+├ ƒ /api/rewards/record-referral                336 B         105 kB
+├ ƒ /api/rewards/tasks                          336 B         105 kB
+├ ƒ /api/sports/create-event                    336 B         105 kB
+├ ƒ /api/sports/event-details                   336 B         105 kB
+├ ƒ /api/sports/live                            336 B         105 kB
+├ ƒ /api/sports/refresh                         336 B         105 kB
+├ ƒ /api/sports/refresh-one                     336 B         105 kB
+├ ƒ /api/sports/search                          336 B         105 kB
+├ ƒ /api/sports/widget-config                   336 B         105 kB
+├ ƒ /api/ticker                                 336 B         105 kB
+├ ƒ /contest/[id]                             8.04 kB        1.03 MB
+├ ƒ /create                                   71.5 kB        1.09 MB
+├ ƒ /dashboard                                16.2 kB        1.03 MB
+├ ƒ /explorer                                 7.27 kB        1.13 MB
+├ ƒ /leaderboard                              6.71 kB         938 kB
+├ ƒ /live                                     12.9 kB        1.09 MB
+├ ƒ /live/[id]                                12.5 kB         1.1 MB
+├ ƒ /live/new                                 3.28 kB        1.03 MB
+├ ƒ /profile/[wallet]                         17.1 kB        1.06 MB
+├ ƒ /r/[code]                                   336 B         105 kB
+├ ƒ /referrals                                8.03 kB         980 kB
+├ ƒ /referrals/treasury-sign                   4.2 kB         193 kB
+├ ƒ /referrals/wallet-security                4.71 kB         931 kB
+├ ƒ /search                                   7.94 kB        1.28 MB
+├ ƒ /trade/[id]                               61.1 kB        1.31 MB
+├ ƒ /trade/[id]/contest                       1.23 kB         160 kB
+└ ƒ /treasury                                 5.37 kB         113 kB
++ First Load JS shared by all                  105 kB
+  ├ chunks/1255-1ac7579e2d94c260.js           46.1 kB
+  ├ chunks/4bd1b696-182b6b13bdad92e3.js       54.2 kB
+  └ other shared chunks (total)               4.33 kB
+
+
+ƒ Middleware                                  34.1 kB
+
+ƒ  (Dynamic)  server-rendered on demand

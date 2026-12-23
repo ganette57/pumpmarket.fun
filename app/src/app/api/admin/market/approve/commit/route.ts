@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { isAdminRequest } from "@/lib/admin";
 import { settlePlayForMarket } from "@/lib/playSettlement";
+import { verifyAdminMarketCommit, AdminMarketEvidenceError } from "@/lib/adminMarketVerification";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,7 +31,7 @@ export async function POST(req: Request) {
     const body = await req.json().catch(() => ({}));
 
     const market = String(body?.market || body?.market_address || "").trim();
-    const txSig = String(body?.tx_sig || body?.txSig || body?.signature || "").trim();
+    const requestedSignature = String(body?.tx_sig || body?.txSig || body?.signature || "").trim();
     const woRaw = body?.winning_outcome ?? body?.winningOutcome ?? body?.winner;
     const winningOutcome = Number(woRaw);
 
@@ -71,6 +72,11 @@ export async function POST(req: Request) {
           ? null
           : Number(cur.winning_outcome);
 
+      if (storedWo === null || !Number.isInteger(storedWo)) return jsonError("ADMIN_STORED_OUTCOME_REQUIRES_REVIEW", 409);
+      const proof = await verifyAdminMarketCommit({ action: "approve", market, signature: requestedSignature,
+        storedSignature: cur.resolve_tx, winningOutcome: storedWo });
+      if (cur.resolve_tx && cur.resolve_tx !== proof.signature) return jsonError("ADMIN_STORED_SIGNATURE_REQUIRES_REVIEW", 409);
+
       const playSettlement = await settlePlayForMarket(market, {
         expectedWinningOutcome: storedWo,
       });
@@ -79,7 +85,7 @@ export async function POST(req: Request) {
         ok: true,
         market,
         winning_outcome: storedWo,
-        tx_sig: cur.resolve_tx ?? null,
+        tx_sig: proof.signature,
         play_only_retry: true,
         note: "Real was already finalized — nothing on-chain was re-sent; Play settlement retried.",
         play_settlement: playSettlement,
@@ -92,28 +98,33 @@ export async function POST(req: Request) {
 
     // Fresh commit — a real transaction just landed, so its signature and the
     // outcome it finalized are both required.
-    if (!txSig || !Number.isFinite(winningOutcome)) {
+    if (!requestedSignature || !Number.isInteger(winningOutcome)) {
       return jsonError("Missing market / winning_outcome / tx_sig", 400, {
-        got: { market: !!market, tx_sig: !!txSig, winning_outcome: woRaw },
+        got: { market: !!market, tx_sig: !!requestedSignature, winning_outcome: woRaw },
       });
     }
     if (winningOutcome < 0 || winningOutcome > 255) {
       return jsonError("winning_outcome out of range (u8)", 400, { winning_outcome: winningOutcome });
     }
 
-    const { error } = await supabase
+    const proof = await verifyAdminMarketCommit({ action: "approve", market, signature: requestedSignature, winningOutcome });
+    const txSig = proof.signature;
+    const { data: updated, error } = await supabase
       .from("markets")
       .update({
         resolved: true,
         cancelled: false,
         resolution_status: "finalized",
         winning_outcome: winningOutcome,
-        resolved_at: new Date().toISOString(),
+        resolved_at: proof.finalizedAt,
         resolve_tx: txSig,
       })
-      .eq("market_address", market);
+      .eq("market_address", market)
+      .eq("resolution_status", "proposed").eq("resolved", false).eq("cancelled", false)
+      .select("market_address").maybeSingle();
 
     if (error) return jsonError("DB update failed", 500);
+    if (!updated) return jsonError("Market changed concurrently; refresh before retrying", 409);
 
     // Play settlement — AFTER the Real row is terminal, never before.
     // The engine re-reads the row we just wrote, so it settles on the same
@@ -133,7 +144,7 @@ export async function POST(req: Request) {
       play_settlement: playSettlement,
     });
   } catch (e: unknown) {
-    console.error("approve commit route error:", e);
-    return jsonError((e as { message?: string })?.message || "Failed", 500);
+    if (e instanceof AdminMarketEvidenceError) return jsonError(e.code, e.status);
+    return jsonError("Admin approval commit unavailable", 500);
   }
 }

@@ -4,6 +4,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useFunMarketWallet } from "@/components/wallet/FunMarketWalletProvider";
 import { AlertCircle, ArrowUpRight, Calculator, Check, Copy, Info, Minus, Plus, Share2, TrendingUp, Users, X } from "lucide-react";
 import { getReferralSummary, type ReferralSummary } from "@/lib/funPoints";
+import FinancialReferralHistory from "@/components/referralFinancial/FinancialReferralHistory";
+import { useFinancialReferral } from "@/components/referralFinancial/FinancialReferralProvider";
+import { formatFinancialLamports } from "@/lib/referralFinancial/journey/client";
 
 type LinkStatus = "idle" | "copied" | "error";
 const CURRENCY = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
@@ -14,20 +17,22 @@ function clampNumber(value: number, minimum: number, maximum: number) {
 }
 
 export default function ReferralsPage() {
+  const financial = useFinancialReferral();
   const { publicKey } = useFunMarketWallet();
   const wallet = publicKey?.toBase58() ?? null;
   const [referral, setReferral] = useState<ReferralSummary | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [legacyLoading, setLoading] = useState(true);
   const [linkStatus, setLinkStatus] = useState<LinkStatus>("idle");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [traders, setTraders] = useState(1);
   const [monthlyVolume, setMonthlyVolume] = useState(1000);
 
   const load = useCallback(async () => {
+    if (financial.enabled) return; // Never mix Fun Points into financial cards.
     setLoading(true);
     try { setReferral(await getReferralSummary(wallet)); }
     finally { setLoading(false); }
-  }, [wallet]);
+  }, [wallet, financial.enabled]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -44,9 +49,12 @@ export default function ReferralsPage() {
   }, [drawerOpen]);
 
   // Never expose the generic fallback returned for a disconnected wallet.
-  const referralLink = wallet ? referral?.link ?? "" : "";
-  const invited = referral?.invited ?? 0;
-  const activeTraders = referral?.successfulTrades ?? 0;
+  const loading = financial.enabled ? financial.busy : legacyLoading;
+  const linkReady = financial.enabled ? !!financial.summary?.enrolled : !!wallet;
+  const referralLink = financial.enabled ? financial.summary?.link ?? "" : wallet ? referral?.link ?? "" : "";
+  const invited = financial.enabled ? financial.summary?.referredCount ?? "—" : (referral?.invited ?? 0).toLocaleString("en-US");
+  const activeTraders = financial.enabled ? financial.summary?.activityVersion === 1 ? financial.summary.activeTraders ?? "—" : "—" : (referral?.successfulTrades ?? 0).toLocaleString("en-US");
+  const generated = financial.summary?.activityVersion === 1 ? financial.summary.generatedLamports : undefined;
   const earnings = useMemo(() => {
     const totalVolume = traders * monthlyVolume;
     return { minimum: totalVolume * 0.01 * 0.3, maximum: totalVolume * 0.03 * 0.3 };
@@ -97,7 +105,7 @@ export default function ReferralsPage() {
     <main className="min-h-screen bg-black px-4 pb-28 pt-6 text-white sm:px-6 md:py-12">
       <div className="mx-auto w-full max-w-3xl">
         <header className="pb-8 md:pb-10">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/40">Referral rewards — Coming soon</div>
+          <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/40">{financial.enabled ? `Referral rewards · ${financial.summary?.cluster === "mainnet-beta" ? "SOL" : "DEVNET"}` : "Legacy referral rewards — Fun Points"}</div>
           <h1 className="mt-5 max-w-2xl text-4xl font-black leading-[1.02] tracking-[-0.045em] sm:text-5xl md:text-6xl">Bring traders. Get paid.</h1>
           <p className="mt-3 text-base font-medium text-white/55 sm:text-lg">Earn <span className="font-extrabold text-pump-green">30%</span> of eligible trading fees. For life.</p>
         </header>
@@ -108,10 +116,10 @@ export default function ReferralsPage() {
               <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/35">Your invite</p>
               <h2 id="referral-link-title" className="mt-1 text-xl font-bold">Referral link</h2>
             </div>
-            <span className="text-xs text-white/35">Personal to your wallet</span>
+            <span className="text-xs text-white/35">{financial.enabled ? "Personal to your verified identity" : "Personal to your wallet"}</span>
           </div>
-          {!wallet ? (
-            <div className="mt-4 rounded-2xl bg-[#151515] px-4 py-5 text-sm text-white/55">Connect your wallet to get your personal referral link.</div>
+          {!linkReady ? (
+            <div className="mt-4 rounded-2xl bg-[#151515] px-4 py-5 text-sm text-white/55">{financial.enabled ? "Sign in below to create your financial referral link." : "Connect your wallet to get your personal referral link."}</div>
           ) : (
             <>
               <div className="mt-4 min-w-0 rounded-2xl bg-[#151515] px-4 py-4">
@@ -153,11 +161,13 @@ export default function ReferralsPage() {
 
         <section className="py-8" aria-label="Referral statistics">
           <div className="grid grid-cols-3 gap-2 sm:gap-3">
-            <Stat icon={<Users className="h-4 w-4" />} label="Invited" value={loading ? "—" : invited.toLocaleString("en-US")} />
-            <Stat icon={<TrendingUp className="h-4 w-4" />} label="Active traders" value={loading ? "—" : activeTraders.toLocaleString("en-US")} />
-            <Stat icon={<Info className="h-4 w-4" />} label="Total earned" value="Coming soon" compact />
+            <Stat icon={<Users className="h-4 w-4" />} label="Invited" value={loading ? "—" : invited} />
+            <Stat icon={<TrendingUp className="h-4 w-4" />} label="Active traders" value={loading ? "—" : activeTraders} />
+            <Stat icon={<Info className="h-4 w-4" />} label={financial.enabled ? "Generated · SOL" : "Total earned"} value={financial.enabled ? generated === undefined ? "—" : formatFinancialLamports(generated) : "Coming soon"} compact />
           </div>
         </section>
+        {financial.enabled && <><FinancialReferralHistory />{!financial.summary?.enrolled ? <a href="/referrals/wallet-security" className="mt-6 inline-block text-sm text-pump-green">Sign in / complete account setup</a> :
+          wallet && !financial.summary.wallets.some(item => item.wallet === wallet && item.verified) && <a href="/referrals/wallet-security" className="mt-6 inline-block text-sm text-pump-green">Confirm your trading account</a>}</>}
         <button type="button" onClick={() => setDrawerOpen(true)} className="flex h-12 w-full items-center justify-between px-1 text-sm font-semibold text-white/65 transition hover:text-white">
           <span className="flex items-center gap-2.5"><Info className="h-4 w-4 text-white/40" /> How earnings work</span><ArrowUpRight className="h-4 w-4 text-white/30" aria-hidden />
         </button>
@@ -211,9 +221,9 @@ function EarningsDrawer({ open, onClose }: { open: boolean; onClose: () => void 
           </FeeCard>
           <FeeCard title="Official FunMarket markets" badge="Up to 3% eligible">
             <p>Markets created by the official FunMarket admin wallet.</p><p className="mt-2">Platform fee: <strong className="text-white">1%</strong></p><p>Creator fee: <strong className="text-white">2%</strong>, received by FunMarket.</p>
-            <p className="mt-3 text-white/75">Planned referral share: 30% of the combined eligible 3% fees, subject to implementation and validation.</p><p className="mt-3 font-semibold text-pump-green">$1,000 volume → up to $9 potential earnings</p>
+            <p className="mt-3 text-white/75">Referral share: 30% of eligible fees. The creator portion remains pending until its claim receipt is independently verified.</p><p className="mt-3 font-semibold text-pump-green">$1,000 volume → up to $9 potential earnings</p>
           </FeeCard>
-          <div className="rounded-xl bg-[#151515] p-4 text-xs leading-5 text-white/50">The commission program is coming soon and payments are not active. Eligible fees depend on the market type. All estimates are illustrative and not guaranteed.</div>
+          <div className="rounded-xl bg-[#151515] p-4 text-xs leading-5 text-white/50">Commission recording requires controlled activation. Payments are not active. All calculator estimates are illustrative, not guaranteed and never added to recorded SOL balances.</div>
         </div>
       </section>
     </div>

@@ -1,0 +1,4 @@
+PASS actual Phase C guard refuses PUBLIC legacy privilege; complete failed install rolls back
+PASS no market ACL/policy/body changes and exact existing callers preserved
+PASS guarded rollback restores exact reviewed ACLs/grantors/options
+PASS complete isolated Referral install + eight invokers + NOLOGIN, no contest bridge, no activation; unsafe rollback refused after role creation

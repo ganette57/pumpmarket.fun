@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isAdminRequest } from "@/lib/admin";
+import { isAdminRequest, isAdminAutomationRequest } from "@/lib/admin";
 import {
   assertLiveMicroGuards,
   getLiveMicroFlags,
@@ -61,14 +61,13 @@ async function isAuthorized(req: Request): Promise<boolean> {
   const expected = flags.triggerToken;
   if (!expected) return false;
 
-  const token = String(req.headers.get("x-live-micro-token") || "").trim();
-  return token === expected;
+  return isAdminAutomationRequest(req, expected);
 }
 
 export async function POST(req: Request) {
-  ensureLiveMicroAutoTickStarted();
   const authorized = await isAuthorized(req);
   if (!authorized) return jsonError("Unauthorized", 401);
+  ensureLiveMicroAutoTickStarted();
 
   let body: Record<string, unknown> = {};
   try {

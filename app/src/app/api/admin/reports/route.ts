@@ -1,16 +1,21 @@
 // app/api/admin/reports/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { adminWalletFromRequest } from "@/lib/admin";
 
-const supabase = createClient(
+const database = () => createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 );
 const REPORTS_BATCH_SIZE = 200;
 const MARKET_LOOKUP_BATCH_SIZE = 500;
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export async function GET(req: NextRequest) {
+  if (!(await adminWalletFromRequest(req))) return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers: { "Cache-Control": "no-store" } });
   try {
+    const supabase = database();
     const url = new URL(req.url);
     const status = url.searchParams.get("status") || "pending"; // pending, reviewed, dismissed, all
     const limitParam = Number(url.searchParams.get("limit") || "0");
@@ -41,8 +46,7 @@ export async function GET(req: NextRequest) {
       }
       const { data, error } = await query;
       if (error) {
-        console.error("Reports fetch error:", error);
-        return NextResponse.json({ error: error.message }, { status: 500 });
+        return NextResponse.json({ error: "Reports unavailable" }, { status: 500, headers: { "Cache-Control": "no-store" } });
       }
       reports.push(...(data || []));
     } else {
@@ -69,8 +73,7 @@ export async function GET(req: NextRequest) {
         }
         const { data, error } = await query;
         if (error) {
-          console.error("Reports fetch error:", error);
-          return NextResponse.json({ error: error.message }, { status: 500 });
+          return NextResponse.json({ error: "Reports unavailable" }, { status: 500, headers: { "Cache-Control": "no-store" } });
         }
         if (!data?.length) break;
         reports.push(...data);
@@ -125,22 +128,23 @@ export async function GET(req: NextRequest) {
         pending: pendingCount || 0,
         total: totalCount || 0,
       },
-    });
+    }, { headers: { "Cache-Control": "no-store" } });
 
-  } catch (e: any) {
-    console.error("Reports API error:", e);
-    return NextResponse.json({ error: e?.message || "Internal error" }, { status: 500 });
+  } catch {
+    return NextResponse.json({ error: "Reports unavailable" }, { status: 500 });
   }
 }
 
 // Mark report as reviewed/dismissed
 export async function POST(req: NextRequest) {
+  const actor = await adminWalletFromRequest(req);
+  if (!actor) return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers: { "Cache-Control": "no-store" } });
   try {
+    const supabase = database();
     const body = await req.json();
     
     const report_id = String(body.report_id || "").trim();
     const action = String(body.action || "").trim(); // "reviewed" or "dismissed"
-    const admin_wallet = body.admin_wallet ? String(body.admin_wallet).trim() : null;
 
     if (!report_id) {
       return NextResponse.json({ error: "report_id is required" }, { status: 400 });
@@ -155,23 +159,21 @@ export async function POST(req: NextRequest) {
       .update({
         status: action,
         reviewed_at: new Date().toISOString(),
-        reviewed_by: admin_wallet,
+        reviewed_by: actor,
       })
       .eq("id", report_id);
 
     if (error) {
-      console.error("Report update error:", error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: "Report update unavailable" }, { status: 500, headers: { "Cache-Control": "no-store" } });
     }
 
     return NextResponse.json({
       ok: true,
       action,
       report_id,
-    });
+    }, { headers: { "Cache-Control": "no-store" } });
 
-  } catch (e: any) {
-    console.error("Report update API error:", e);
-    return NextResponse.json({ error: e?.message || "Internal error" }, { status: 500 });
+  } catch {
+    return NextResponse.json({ error: "Report update unavailable" }, { status: 500 });
   }
 }

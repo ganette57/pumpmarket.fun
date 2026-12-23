@@ -12,6 +12,7 @@ import AppShell from "@/components/AppShell";
 import LiveBuysTicker from "@/components/LiveBuysTicker";
 import GeoGateController from "@/components/GeoGateController";
 import ReferralCapture from "@/components/ReferralCapture";
+import { FinancialReferralProvider } from "@/components/referralFinancial/FinancialReferralProvider";
 import { ModeProvider } from "@/components/mode/ModeProvider";
 import { PlaySessionProvider } from "@/components/play/PlaySessionProvider";
 import { MarketSnapshotProvider } from "@/components/mode/MarketSnapshotProvider";
@@ -34,7 +35,7 @@ export const metadata: Metadata = {
 
 
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // Read the trading mode on the SERVER so the first paint already shows the
   // correct PLAY/REAL state. Reading it on the client instead would render
   // the default first and then correct itself — a visible flash and a
@@ -42,7 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   //
   // Note: cookies() opts the app out of static prerendering. That is an
   // accepted trade for a correct first paint; see docs/play-mode-ui.md.
-  const initialMode = parseTradingMode(cookies().get(FM_MODE_COOKIE)?.value);
+  const initialMode = parseTradingMode((await cookies()).get(FM_MODE_COOKIE)?.value);
 
   return (
     <html lang="en">
@@ -69,7 +70,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   <AppShell>
                   <GeoGateController />
                   <ReferralCapture />
+                  <FinancialReferralProvider enabled={process.env.REFERRAL_ATTRIBUTION_UI_ENABLED === "true"}>
                     {children}
+                  </FinancialReferralProvider>
 
                     {/* Single ticker: bottom-14 on mobile (above nav), bottom-0 on desktop */}
                     <LiveBuysTicker variant="breaking" className="bottom-14 md:bottom-0" />

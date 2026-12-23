@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { isAdminRequest } from "@/lib/admin";
 import { settlePlayForMarket } from "@/lib/playSettlement";
+import { verifyAdminMarketCommit, AdminMarketEvidenceError } from "@/lib/adminMarketVerification";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,11 +31,11 @@ export async function POST(req: Request) {
     const body = await req.json().catch(() => ({}));
 
     const market = String(body?.market || body?.market_address || "").trim();
-    const txSig = String(body?.tx_sig || body?.txSig || body?.signature || "").trim();
-    const reason = String(body?.reason || "admin").trim(); // "admin" or "no_proposal_24h"
+    const requestedSignature = String(body?.tx_sig || body?.txSig || body?.signature || "").trim();
+    const requestedReason = String(body?.reason || "admin").trim();
 
-    if (!market || !txSig) {
-      return jsonError("Missing market / tx_sig", 400, { got: { market: !!market, tx_sig: !!txSig } });
+    if (!market || !requestedSignature || !["admin", "no_proposal_24h", "no_proposal_48h"].includes(requestedReason)) {
+      return jsonError("Missing or invalid market / tx_sig / reason", 400);
     }
 
     const supabase = supabaseAdmin();
@@ -65,6 +66,11 @@ export async function POST(req: Request) {
     if (!cur) return jsonError("Market not found", 404);
 
     const status = String(cur.resolution_status || "open").toLowerCase();
+    if (cur.resolved === true || status === "finalized") return jsonError("Market already finalized", 409);
+    const proof = await verifyAdminMarketCommit({ action: "cancel", market, signature: requestedSignature,
+      storedSignature: cur.cancel_tx, reason: requestedReason });
+    const txSig = proof.signature;
+    const reason = proof.cancelReason;
 
     // ✅ CASE 1: Already cancelled - check if it's idempotent (same tx or needs update)
     if (cur.cancelled === true || status === "cancelled") {
@@ -81,15 +87,17 @@ export async function POST(req: Request) {
       
       // If cancelled but no tx recorded, update with the tx_sig
       if (!cur.cancel_tx) {
-        const { error } = await supabase
+        const { data: updated, error } = await supabase
           .from("markets")
           .update({
             cancel_tx: txSig,
             cancel_reason: reason,
           })
-          .eq("market_address", market);
+          .eq("market_address", market).is("cancel_tx", null).eq("cancelled", true)
+          .select("market_address").maybeSingle();
 
         if (error) return jsonError("DB update failed", 500);
+        if (!updated) return jsonError("Market changed concurrently; refresh before retrying", 409);
 
         return okWithPlay({
           ok: true,
@@ -100,14 +108,7 @@ export async function POST(req: Request) {
         });
       }
 
-      // Already cancelled with different tx - this is fine, tx succeeded on-chain
-      return okWithPlay({
-        ok: true,
-        market,
-        tx_sig: txSig,
-        reason,
-        note: "Market already cancelled, on-chain tx valid"
-      });
+      return jsonError("ADMIN_STORED_SIGNATURE_REQUIRES_REVIEW", 409);
     }
 
     // ✅ CASE 2: Already resolved (finalized) - cannot cancel
@@ -120,32 +121,32 @@ export async function POST(req: Request) {
     }
 
     // ✅ CASE 3: Normal flow - market is open or proposed, proceed with cancel
-    const isNoProposal = reason === "no_proposal_24h" || reason === "no_proposal_48h";
 
     // Relaxed validation: allow cancel from open OR proposed state
     // On-chain tx already succeeded, so we should commit to DB
     if (status !== "open" && status !== "proposed") {
-      // Unknown state - log but proceed anyway since on-chain succeeded
-      console.warn(`[cancel/commit] Unexpected status=${status} for market=${market}, proceeding anyway`);
+      return jsonError("Unexpected market status; review required", 409);
     }
 
-    const { error } = await supabase
+    const { data: updated, error } = await supabase
       .from("markets")
       .update({
         resolution_status: "cancelled",
         cancelled: true,
         resolved: false,
-        cancelled_at: new Date().toISOString(),
+        cancelled_at: proof.finalizedAt,
         cancel_tx: txSig,
         cancel_reason: reason,
       })
-      .eq("market_address", market);
+      .eq("market_address", market).eq("resolution_status", cur.resolution_status)
+      .eq("resolved", false).eq("cancelled", false).select("market_address").maybeSingle();
 
     if (error) return jsonError("DB update failed", 500);
+    if (!updated) return jsonError("Market changed concurrently; refresh before retrying", 409);
 
     return okWithPlay({ ok: true, market, tx_sig: txSig, reason });
   } catch (e: unknown) {
-    console.error("cancel commit route error:", e);
-    return jsonError((e as { message?: string })?.message || "Failed", 500);
+    if (e instanceof AdminMarketEvidenceError) return jsonError(e.code, e.status);
+    return jsonError("Admin cancellation commit unavailable", 500);
   }
 }

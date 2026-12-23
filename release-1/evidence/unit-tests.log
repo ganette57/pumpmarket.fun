@@ -1,0 +1,61 @@
+PASS: real IDL finalize/no-disputes/cancel/no-proposal events and state, legacy/v0, finalized RPC options and genesis-before-evidence
+PASS: wrong genesis/program/market/signer/instruction/event/outcome/owner/state/version, failed/null transactions and malformed metadata rejected; missing config fails before RPC
+PASS: terminal repair verifies stored signatures or bounded finalized discovery; placeholders are never accepted as proof
+PASS: fresh commits and terminal retries require RPC evidence before every database mutation/PLAY callback; valid admin paths preserved and CAS conflicts stop settlement
+✔ tests/adminMarketVerification.test.cjs (2781.234958ms)
+PASS: signed-session success, absent/tampered/malformed/duplicate/expired/future/legacy cookies rejected, password rotation and missing config fail closed
+PASS: mandatory password/wallet/origin, bounded body, no cookies on failure, distributed limiter contract/429, outage denies login and dev-only counter expires
+PASS: all existing guarded admin families and newly protected block/reports reject anonymous calls before SQL/engine/operator effects
+PASS: legitimate moderation/report reads and writes retained, audited wallet from session only, automation token bounded by canonical host/origin
+PASS: AST inventory of every /api/admin mutation; no production connection or private file accessed
+✔ tests/adminSecurity.test.cjs (2211.374166ms)
+✔ manual discovery bounded and durable without user sessions, no processing before full snapshot (425.150333ms)
+✔ one chronological queued transaction per batch, concurrent run refused and redacted retry persisted (64.783584ms)
+✔ historical boundary, archival anchor and finalized history fail closed (69.344417ms)
+✔ no Referral cron, public timer removed; two resolution crons preserved (0.6295ms)
+PASS: referral financial BigInt arithmetic, transitions, threshold and Monday UTC schedule
+✔ tests/referralFinancialAccounting.test.cjs (495.413292ms)
+PASS: financial attribution crypto, trusted identity inputs, invite HTTP behavior, boundaries, revocation API and isolation (database semantics covered by rollback SQL suite)
+✔ tests/referralFinancialAttribution.test.cjs (1252.398042ms)
+✔ calculation proof permits bounded continuation only, never payout/another session/expired continuation (102.446125ms)
+✔ external-wallet command proof verifies without Privy and binds session, command, origin, wallet and expiry (51.148958ms)
+✔ unsigned payout uses exact lamports and a payout-ID memo; no RPC or signer is invoked (15.068833ms)
+✔ finalized transfer verification requires exact receipt/debit including fee and the matching payout-ID memo (118.398709ms)
+✔ execution is opt-in, reserves before broadcast, only reuses identical signed bytes, and never marks submission paid (752.378666ms)
+PASS: referral indexer verification, eligibility, delayed settlement, cancellation, idempotency and reconciliation
+✔ tests/referralFinancialIndexer.test.cjs (495.187458ms)
+PASS 1: strict DEV A/B configuration, explicit CA/hostname verification and bounded pool
+PASS 2: each missing dedicated variable fails closed
+PASS 3: administrative/bare/wrong-project logins, insecure TLS, malformed CA/host/port denied
+PASS 4: no generic PostgreSQL/admin/service-role/JWT fallback or network pool without config
+PASS 5: same acquired client, A/B identities, SET LOCAL, bound SQL, unchanged JSON and COMMIT reset
+PASS 6: JSON contracts and integer strings preserved without floating-point conversion
+PASS 7: wrong session LOGIN, leaked initial role or failed SET LOCAL identity blocks execution
+PASS 8: allowlisted business errors/statuses retained only after rollback and clean role verification
+PASS 9: unknown SQL/network/auth/deadlock/timeout errors redacted; no retry
+PASS 10: ambiguous COMMIT, broken rollback, leaked roles and malformed results discard the connection
+PASS 11: BEGIN acknowledgment, role setup and post-COMMIT verification failures are closed/discarded
+PASS 12: parallel commands keep their own acquired client; a clean rolled-back client can be reused
+PASS 13: pool connection failures are opaque 503s
+PASS 14: action injection and unserializable input rejected before acquisition
+PASS 15: lazy pool reuse, rotation/drain, missing config revalidation and safe idle-error handling
+PASS 16: existing attributionCommand interface wired only to dedicated PostgreSQL
+RESULT: 16 isolated groups PASS; no database connections attempted.
+✔ tests/referralFinancialPostgres.test.cjs (484.395709ms)
+PASS: admin session + wallet proof boundary, DEV pin/origin/mode, explicit confirmation, bound authority, no payment action, exact amounts and redacted failures
+PASS: original user design/calculator retained, financial cards use exact ledger strings, Google identity works without selected wallet, account masking and legacy fallback isolated
+PASS: manual Admin button signs once, displays progress/date and stops without background polling/payment
+PASS: admin tab uses only protected financial API, exact SOL display, explicit preparation -> reload, no execution, no polling loop and synchronous old-account masking
+✔ tests/referralFinancialReporting.test.cjs (2964.010541ms)
+✔ manual calculation requires Admin session, configured password, origin and wallet proof (442.642833ms)
+✔ old Mainnet background/reconciliation/webhook paths refuse financial processing (741.275625ms)
+PASS 34 trading/Create/Live/Feed/contest/PLAY/program/Flash sources byte-identical to base and resolution crons unchanged
+✔ tests/referralRelease1Scope.test.cjs (1177.794708ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3475.546292

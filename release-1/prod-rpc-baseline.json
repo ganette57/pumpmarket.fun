@@ -1,0 +1,1228 @@
+{
+  "legacy": [
+    {
+      "acl": [
+        {
+          "grantee": "PUBLIC",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "postgres",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "anon",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "authenticated",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "service_role",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        }
+      ],
+      "owner": "postgres",
+      "sha256": "2a1dcda58158076d11cc549e148d370379e9ec06352dfa0a2dc5876b0003755d",
+      "present": true,
+      "language": "plpgsql",
+      "triggers": [],
+      "signature": "public.apply_trade_to_market(text,integer,integer,bigint)",
+      "definition": "CREATE OR REPLACE FUNCTION public.apply_trade_to_market(p_market_address text, p_outcome_index integer, p_delta_shares integer, p_delta_volume_lamports bigint)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\nAS $function$\ndeclare\n  sup jsonb;\n  len int;\n  cur int;\n  nxt int;\n  zeros_to_add int;\n  mt int;\nbegin\n  -- lock row to avoid races\n  select coalesce(outcome_supplies, '[]'::jsonb),\n         coalesce(market_type, 0)\n    into sup, mt\n  from public.markets\n  where market_address = p_market_address\n  for update;\n\n  if not found then\n    raise exception 'market not found: %', p_market_address;\n  end if;\n\n  if p_outcome_index < 0 then\n    raise exception 'invalid outcome_index %', p_outcome_index;\n  end if;\n\n  len := jsonb_array_length(sup);\n\n  -- extend array with zeros if needed\n  if len <= p_outcome_index then\n    zeros_to_add := (p_outcome_index - len + 1);\n    sup := sup || to_jsonb(array_fill(0, array[zeros_to_add]));\n  end if;\n\n  cur := coalesce((sup ->> p_outcome_index)::int, 0);\n  nxt := greatest(0, cur + p_delta_shares);\n\n  sup := jsonb_set(sup, array[p_outcome_index::text], to_jsonb(nxt), true);\n\n  update public.markets\n  set outcome_supplies = sup,\n      yes_supply = case\n        when mt = 0 and jsonb_array_length(sup) >= 2 then (sup->>0)::int\n        else coalesce(yes_supply, 0)\n      end,\n      no_supply = case\n        when mt = 0 and jsonb_array_length(sup) >= 2 then (sup->>1)::int\n        else coalesce(no_supply, 0)\n      end,\n      total_volume = coalesce(total_volume, 0) + greatest(0, p_delta_volume_lamports)\n  where market_address = p_market_address;\nend;\n$function$\n",
+      "return_type": "void",
+      "aclUsesDefault": false,
+      "securityDefiner": true,
+      "catalogDependencies": [
+        {
+          "kind": "n",
+          "type": "language",
+          "identity": "plpgsql",
+          "direction": "uses"
+        },
+        {
+          "kind": "n",
+          "type": "schema",
+          "identity": "public",
+          "direction": "uses"
+        }
+      ],
+      "effectivePrivileges": {
+        "anon": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        },
+        "postgres": {
+          "execute": true,
+          "grantOption": true,
+          "schemaUsage": true
+        },
+        "service_role": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        },
+        "authenticator": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        }
+      },
+      "possibleTextualCallers": []
+    },
+    {
+      "acl": [
+        {
+          "grantee": "PUBLIC",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "postgres",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "anon",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "authenticated",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "service_role",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        }
+      ],
+      "owner": "postgres",
+      "sha256": "db9226e4efb84cc1662e755f316aa668501597e57710298358deaef81abdcbf2",
+      "present": true,
+      "language": "plpgsql",
+      "triggers": [],
+      "signature": "public.contest_resolution(text,text,text,text)",
+      "definition": "CREATE OR REPLACE FUNCTION public.contest_resolution(p_market_address text, p_note text DEFAULT NULL::text, p_proof_url text DEFAULT NULL::text, p_proof_image text DEFAULT NULL::text)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\nAS $function$\nbegin\n  update public.markets\n  set\n    contested = true,\n    contest_count = coalesce(contest_count, 0) + 1,\n    contested_at = now(),\n    contested_note = p_note,\n    contested_proof_url = p_proof_url,\n    contested_proof_image = p_proof_image,\n    resolution_status = 'proposed'\n  where market_address = p_market_address;\nend;\n$function$\n",
+      "return_type": "void",
+      "aclUsesDefault": false,
+      "securityDefiner": true,
+      "catalogDependencies": [
+        {
+          "kind": "n",
+          "type": "language",
+          "identity": "plpgsql",
+          "direction": "uses"
+        },
+        {
+          "kind": "n",
+          "type": "schema",
+          "identity": "public",
+          "direction": "uses"
+        }
+      ],
+      "effectivePrivileges": {
+        "anon": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        },
+        "postgres": {
+          "execute": true,
+          "grantOption": true,
+          "schemaUsage": true
+        },
+        "service_role": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        },
+        "authenticator": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        }
+      },
+      "possibleTextualCallers": []
+    },
+    {
+      "acl": [
+        {
+          "grantee": "PUBLIC",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "postgres",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "anon",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "authenticated",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "service_role",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        }
+      ],
+      "owner": "postgres",
+      "sha256": "12f1d0a1a64f2dd21846ea0c73d81633edbb65af6e67eb5b22db2632d29a4309",
+      "present": true,
+      "language": "sql",
+      "triggers": [],
+      "signature": "public.increment_market_contest_count(text)",
+      "definition": "CREATE OR REPLACE FUNCTION public.increment_market_contest_count(p_market_address text)\n RETURNS void\n LANGUAGE sql\n SECURITY DEFINER\nAS $function$\n  update public.markets\n  set\n    contested = true,\n    contest_count = coalesce(contest_count, 0) + 1\n  where market_address = p_market_address;\n$function$\n",
+      "return_type": "void",
+      "aclUsesDefault": false,
+      "securityDefiner": true,
+      "catalogDependencies": [
+        {
+          "kind": "n",
+          "type": "schema",
+          "identity": "public",
+          "direction": "uses"
+        }
+      ],
+      "effectivePrivileges": {
+        "anon": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        },
+        "postgres": {
+          "execute": true,
+          "grantOption": true,
+          "schemaUsage": true
+        },
+        "service_role": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        },
+        "authenticator": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        }
+      },
+      "possibleTextualCallers": []
+    },
+    {
+      "acl": [
+        {
+          "grantee": "PUBLIC",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "postgres",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "anon",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "authenticated",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "service_role",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        }
+      ],
+      "owner": "postgres",
+      "sha256": "21ed3b504b59df1fae062857bf887208632965cc11246327bd830cc55dd3fd23",
+      "present": true,
+      "language": "plpgsql",
+      "triggers": [],
+      "signature": "public.play_ensure_account_for_privy(text,text)",
+      "definition": "CREATE OR REPLACE FUNCTION public.play_ensure_account_for_privy(privy_user_id_in text, wallet_in text)\n RETURNS public.play_accounts\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\ndeclare\n  did text;\n  w   text;\n  acc public.play_accounts;\nbegin\n  did := nullif(btrim(coalesce(privy_user_id_in, '')), '');\n  if did is null then\n    raise exception 'play: privy_user_id is required'\n      using errcode = '22023';\n  end if;\n\n  -- 1. Returning user. The DID is the identity, so this branch is what\n  --    makes a re-created embedded wallet harmless: the address may have\n  --    changed, the account is still the same row with the same balance.\n  select * into acc\n    from public.play_accounts\n   where privy_user_id = did;\n  if found then\n    return acc;\n  end if;\n\n  w := public.play_normalize_wallet(wallet_in);\n  if w is null then\n    raise exception 'play: wallet_address is required'\n      using errcode = '22023';\n  end if;\n  if char_length(w) not between 32 and 64 then\n    raise exception 'play: wallet_address is not a plausible base58 address'\n      using errcode = '22023';\n  end if;\n\n  -- 2. An UNCLAIMED account already sits on this exact address.\n  --\n  --    This is not a merge of two different identities. The address is\n  --    the user's own Privy embedded wallet — Privy generated the\n  --    keypair, and the caller read the address from Privy's API, so it\n  --    cannot be an address the user merely named. The only way a row\n  --    exists here already is that the very same keypair signed into Play\n  --    as an external wallet before Privy login existed. Same key, same\n  --    person, same bankroll.\n  --\n  --    `privy_user_id is null` is the safety rail: an account already\n  --    claimed by another Privy user is never taken over, it falls\n  --    through to the error at the bottom.\n  update public.play_accounts\n     set privy_user_id = did,\n         updated_at    = now()\n   where wallet_address = w\n     and privy_user_id is null\n  returning * into acc;\n  if found then\n    return acc;\n  end if;\n\n  -- 3. Brand new Play account.\n  --    ON CONFLICT DO NOTHING rather than DO UPDATE: a conflict here\n  --    means the address belongs to somebody else, which must not\n  --    silently rebind their row.\n  insert into public.play_accounts (wallet_address, privy_user_id)\n  values (w, did)\n  on conflict do nothing\n  returning * into acc;\n  if found then\n    return acc;\n  end if;\n\n  -- 4. Two concurrent first logins for the same DID: the other one won,\n  --    so its row is now visible. Return it rather than failing a login\n  --    over a race.\n  select * into acc\n    from public.play_accounts\n   where privy_user_id = did;\n  if found then\n    return acc;\n  end if;\n\n  -- Nothing left but a genuine collision: this address is already a\n  -- different Privy user's account.\n  raise exception 'play: wallet % is already linked to another Play account', w\n    using errcode = '23505';\nend $function$\n",
+      "return_type": "public.play_accounts",
+      "aclUsesDefault": false,
+      "securityDefiner": true,
+      "catalogDependencies": [
+        {
+          "kind": "n",
+          "type": "language",
+          "identity": "plpgsql",
+          "direction": "uses"
+        },
+        {
+          "kind": "n",
+          "type": "schema",
+          "identity": "public",
+          "direction": "uses"
+        },
+        {
+          "kind": "n",
+          "type": "type",
+          "identity": "public.play_accounts",
+          "direction": "uses"
+        }
+      ],
+      "effectivePrivileges": {
+        "anon": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        },
+        "postgres": {
+          "execute": true,
+          "grantOption": true,
+          "schemaUsage": true
+        },
+        "service_role": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        },
+        "authenticator": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        }
+      },
+      "possibleTextualCallers": []
+    }
+  ],
+  "readOnly": true,
+  "runAsPostgres": true,
+  "serverVersion": "170006",
+  "publicInvokers": [
+    {
+      "acl": [
+        {
+          "grantee": "PUBLIC",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "postgres",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "anon",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "authenticated",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "service_role",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        }
+      ],
+      "owner": "postgres",
+      "sha256": "1824457b5a9aaaee535b0541274066b2694faa47e4ed3ff808d07f6c929c60bd",
+      "present": true,
+      "language": "plpgsql",
+      "triggers": [],
+      "signature": "public.fp_referral_code_for(text)",
+      "definition": "CREATE OR REPLACE FUNCTION public.fp_referral_code_for(wallet_in text)\n RETURNS text\n LANGUAGE plpgsql\n IMMUTABLE\nAS $function$\ndeclare\n  digest_hex text;\nbegin\n  -- 6 char base36-ish code from sha-like wallet slice\n  digest_hex := upper(substring(md5(wallet_in), 1, 6));\n  return 'FUN' || digest_hex;\nend $function$\n",
+      "return_type": "text",
+      "aclUsesDefault": false,
+      "securityDefiner": false,
+      "catalogDependencies": [
+        {
+          "kind": "n",
+          "type": "language",
+          "identity": "plpgsql",
+          "direction": "uses"
+        },
+        {
+          "kind": "n",
+          "type": "schema",
+          "identity": "public",
+          "direction": "uses"
+        }
+      ],
+      "effectivePrivileges": {
+        "anon": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        },
+        "postgres": {
+          "execute": true,
+          "grantOption": true,
+          "schemaUsage": true
+        },
+        "service_role": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        },
+        "authenticator": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        }
+      },
+      "possibleTextualCallers": []
+    },
+    {
+      "acl": [
+        {
+          "grantee": "PUBLIC",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "postgres",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "anon",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "authenticated",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "service_role",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        }
+      ],
+      "owner": "postgres",
+      "sha256": "c08e5ce3f6bc74719888bb1ff31f04c31ba78fa45ada0b01a81365a2efc60d48",
+      "present": true,
+      "language": "sql",
+      "triggers": [],
+      "signature": "public.play_cost_for_shares(numeric, numeric, numeric, numeric)",
+      "definition": "CREATE OR REPLACE FUNCTION public.play_cost_for_shares(q0_in numeric, n_shares_in numeric, base_in numeric, slope_in numeric)\n RETURNS numeric\n LANGUAGE sql\n IMMUTABLE\n SET search_path TO 'public', 'pg_temp'\nAS $function$\n  select case\n    when n_shares_in is null or n_shares_in <= 0 then 0::numeric\n    else n_shares_in * base_in\n       + slope_in * n_shares_in * (2 * q0_in + n_shares_in) / 2\n  end;\n$function$\n",
+      "return_type": "numeric",
+      "aclUsesDefault": false,
+      "securityDefiner": false,
+      "catalogDependencies": [
+        {
+          "kind": "n",
+          "type": "schema",
+          "identity": "public",
+          "direction": "uses"
+        }
+      ],
+      "effectivePrivileges": {
+        "anon": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        },
+        "postgres": {
+          "execute": true,
+          "grantOption": true,
+          "schemaUsage": true
+        },
+        "service_role": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        },
+        "authenticator": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        }
+      },
+      "possibleTextualCallers": []
+    },
+    {
+      "acl": [
+        {
+          "grantee": "PUBLIC",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "postgres",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "anon",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "authenticated",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "service_role",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        }
+      ],
+      "owner": "postgres",
+      "sha256": "730cb8bc37716fb1cdce5d2ea8b958826d13f9569a545062eaf4e216af5416ba",
+      "present": true,
+      "language": "sql",
+      "triggers": [],
+      "signature": "public.play_implied_probs(numeric[])",
+      "definition": "CREATE OR REPLACE FUNCTION public.play_implied_probs(supplies_in numeric[])\n RETURNS numeric[]\n LANGUAGE sql\n IMMUTABLE\n SET search_path TO 'public', 'pg_temp'\nAS $function$\n  select case\n    when coalesce((select sum(s) from unnest(supplies_in) as s), 0) <= 0\n      then array(select round(1::numeric / greatest(array_length(supplies_in, 1), 1), 6)\n                 from generate_series(1, array_length(supplies_in, 1)))\n    else array(\n      select round(u.s / (select sum(s2) from unnest(supplies_in) as s2), 6)\n        from unnest(supplies_in) with ordinality as u(s, ord)\n       order by u.ord\n    )\n  end;\n$function$\n",
+      "return_type": "numeric[]",
+      "aclUsesDefault": false,
+      "securityDefiner": false,
+      "catalogDependencies": [
+        {
+          "kind": "n",
+          "type": "schema",
+          "identity": "public",
+          "direction": "uses"
+        }
+      ],
+      "effectivePrivileges": {
+        "anon": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        },
+        "postgres": {
+          "execute": true,
+          "grantOption": true,
+          "schemaUsage": true
+        },
+        "service_role": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        },
+        "authenticator": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        }
+      },
+      "possibleTextualCallers": []
+    },
+    {
+      "acl": [
+        {
+          "grantee": "PUBLIC",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "postgres",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "anon",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "authenticated",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "service_role",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        }
+      ],
+      "owner": "postgres",
+      "sha256": "92911bb7ee0d0c79d8508ff94063f40cd1bec3d62a1ef767fa029e90fd9d14af",
+      "present": true,
+      "language": "sql",
+      "triggers": [],
+      "signature": "public.play_normalize_wallet(text)",
+      "definition": "CREATE OR REPLACE FUNCTION public.play_normalize_wallet(wallet_in text)\n RETURNS text\n LANGUAGE sql\n IMMUTABLE\n SET search_path TO 'public', 'pg_temp'\nAS $function$\n  select nullif(btrim(coalesce(wallet_in, '')), '');\n$function$\n",
+      "return_type": "text",
+      "aclUsesDefault": false,
+      "securityDefiner": false,
+      "catalogDependencies": [
+        {
+          "kind": "n",
+          "type": "schema",
+          "identity": "public",
+          "direction": "uses"
+        }
+      ],
+      "effectivePrivileges": {
+        "anon": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        },
+        "postgres": {
+          "execute": true,
+          "grantOption": true,
+          "schemaUsage": true
+        },
+        "service_role": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        },
+        "authenticator": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        }
+      },
+      "possibleTextualCallers": []
+    },
+    {
+      "acl": [
+        {
+          "grantee": "PUBLIC",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "postgres",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "anon",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "authenticated",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "service_role",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        }
+      ],
+      "owner": "postgres",
+      "sha256": "76da716bac7caa58c09d940c8d89b7f8a563f0aa1df52cd37e7900740cd9309e",
+      "present": true,
+      "language": "plpgsql",
+      "triggers": [],
+      "signature": "public.play_shares_for_stake(numeric, numeric, numeric, numeric)",
+      "definition": "CREATE OR REPLACE FUNCTION public.play_shares_for_stake(q0_in numeric, stake_in numeric, base_in numeric, slope_in numeric)\n RETURNS numeric\n LANGUAGE plpgsql\n IMMUTABLE\n SET search_path TO 'public', 'pg_temp'\nAS $function$\ndeclare\n  b_eff numeric;\n  disc  numeric;\n  n_raw numeric;\nbegin\n  if stake_in is null or stake_in <= 0 then\n    return 0::numeric;\n  end if;\n\n  if slope_in = 0 then\n    return trunc(stake_in / base_in, 8);\n  end if;\n\n  b_eff := base_in + slope_in * q0_in;\n  disc  := b_eff * b_eff + 2 * slope_in * stake_in;\n\n  if disc <= 0 then\n    return 0::numeric;\n  end if;\n\n  n_raw := (sqrt(disc) - b_eff) / slope_in;\n\n  if n_raw <= 0 then\n    return 0::numeric;\n  end if;\n\n  return trunc(n_raw, 8);\nend $function$\n",
+      "return_type": "numeric",
+      "aclUsesDefault": false,
+      "securityDefiner": false,
+      "catalogDependencies": [
+        {
+          "kind": "n",
+          "type": "language",
+          "identity": "plpgsql",
+          "direction": "uses"
+        },
+        {
+          "kind": "n",
+          "type": "schema",
+          "identity": "public",
+          "direction": "uses"
+        }
+      ],
+      "effectivePrivileges": {
+        "anon": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        },
+        "postgres": {
+          "execute": true,
+          "grantOption": true,
+          "schemaUsage": true
+        },
+        "service_role": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        },
+        "authenticator": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        }
+      },
+      "possibleTextualCallers": []
+    },
+    {
+      "acl": [
+        {
+          "grantee": "PUBLIC",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "postgres",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "anon",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "authenticated",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "service_role",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        }
+      ],
+      "owner": "postgres",
+      "sha256": "70625744c139c5954ee79b859f1d88cd7f00410653ae324e47cba895b4ce9d43",
+      "present": true,
+      "language": "sql",
+      "triggers": [],
+      "signature": "public.play_week_start(timestamp with time zone)",
+      "definition": "CREATE OR REPLACE FUNCTION public.play_week_start(at_in timestamp with time zone)\n RETURNS timestamp with time zone\n LANGUAGE sql\n IMMUTABLE\n SET search_path TO 'public', 'pg_temp'\nAS $function$\n  select date_trunc('week', (at_in at time zone 'UTC')) at time zone 'UTC';\n$function$\n",
+      "return_type": "timestamp with time zone",
+      "aclUsesDefault": false,
+      "securityDefiner": false,
+      "catalogDependencies": [
+        {
+          "kind": "n",
+          "type": "schema",
+          "identity": "public",
+          "direction": "uses"
+        }
+      ],
+      "effectivePrivileges": {
+        "anon": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        },
+        "postgres": {
+          "execute": true,
+          "grantOption": true,
+          "schemaUsage": true
+        },
+        "service_role": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        },
+        "authenticator": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        }
+      },
+      "possibleTextualCallers": []
+    },
+    {
+      "acl": [
+        {
+          "grantee": "PUBLIC",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "postgres",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "anon",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "authenticated",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "service_role",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        }
+      ],
+      "owner": "postgres",
+      "sha256": "52f055ec3aefb6fea51c908c7030def120ef6395041e622e13b31704590fea39",
+      "present": true,
+      "language": "plpgsql",
+      "triggers": [
+        {
+          "name": "trigger_markets_updated",
+          "enabled": "O",
+          "relation": "public.markets",
+          "definition": "CREATE TRIGGER trigger_markets_updated BEFORE UPDATE ON public.markets FOR EACH ROW EXECUTE FUNCTION public.set_updated_at()"
+        },
+        {
+          "name": "trg_live_sessions_updated_at",
+          "enabled": "O",
+          "relation": "public.live_sessions",
+          "definition": "CREATE TRIGGER trg_live_sessions_updated_at BEFORE UPDATE ON public.live_sessions FOR EACH ROW EXECUTE FUNCTION public.set_updated_at()"
+        }
+      ],
+      "signature": "public.set_updated_at()",
+      "definition": "CREATE OR REPLACE FUNCTION public.set_updated_at()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nbegin\n  new.updated_at = now();\n  return new;\nend;\n$function$\n",
+      "return_type": "trigger",
+      "aclUsesDefault": false,
+      "securityDefiner": false,
+      "catalogDependencies": [
+        {
+          "kind": "n",
+          "type": "trigger",
+          "identity": "trg_live_sessions_updated_at on public.live_sessions",
+          "direction": "usedBy"
+        },
+        {
+          "kind": "n",
+          "type": "trigger",
+          "identity": "trigger_markets_updated on public.markets",
+          "direction": "usedBy"
+        },
+        {
+          "kind": "n",
+          "type": "language",
+          "identity": "plpgsql",
+          "direction": "uses"
+        },
+        {
+          "kind": "n",
+          "type": "schema",
+          "identity": "public",
+          "direction": "uses"
+        }
+      ],
+      "effectivePrivileges": {
+        "anon": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        },
+        "postgres": {
+          "execute": true,
+          "grantOption": true,
+          "schemaUsage": true
+        },
+        "service_role": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        },
+        "authenticator": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        }
+      },
+      "possibleTextualCallers": []
+    },
+    {
+      "acl": [
+        {
+          "grantee": "PUBLIC",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "postgres",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "anon",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "authenticated",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        },
+        {
+          "grantee": "service_role",
+          "grantor": "postgres",
+          "grantable": false,
+          "privilege": "EXECUTE"
+        }
+      ],
+      "owner": "postgres",
+      "sha256": "8bf49ca12202bf3d369c360f2e7e5e18ad8cda3a905200ca2f782a045bff1586",
+      "present": true,
+      "language": "plpgsql",
+      "triggers": [
+        {
+          "name": "trg_sync_binary_outcome_supplies",
+          "enabled": "O",
+          "relation": "public.markets",
+          "definition": "CREATE TRIGGER trg_sync_binary_outcome_supplies BEFORE INSERT OR UPDATE OF yes_supply, no_supply, market_type ON public.markets FOR EACH ROW EXECUTE FUNCTION public.sync_binary_outcome_supplies()"
+        }
+      ],
+      "signature": "public.sync_binary_outcome_supplies()",
+      "definition": "CREATE OR REPLACE FUNCTION public.sync_binary_outcome_supplies()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nbegin\n  if new.market_type = 0 then\n    new.outcome_supplies = jsonb_build_array(coalesce(new.yes_supply,0), coalesce(new.no_supply,0));\n  end if;\n  return new;\nend;\n$function$\n",
+      "return_type": "trigger",
+      "aclUsesDefault": false,
+      "securityDefiner": false,
+      "catalogDependencies": [
+        {
+          "kind": "n",
+          "type": "trigger",
+          "identity": "trg_sync_binary_outcome_supplies on public.markets",
+          "direction": "usedBy"
+        },
+        {
+          "kind": "n",
+          "type": "language",
+          "identity": "plpgsql",
+          "direction": "uses"
+        },
+        {
+          "kind": "n",
+          "type": "schema",
+          "identity": "public",
+          "direction": "uses"
+        }
+      ],
+      "effectivePrivileges": {
+        "anon": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        },
+        "postgres": {
+          "execute": true,
+          "grantOption": true,
+          "schemaUsage": true
+        },
+        "service_role": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        },
+        "authenticated": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        },
+        "authenticator": {
+          "execute": true,
+          "grantOption": false,
+          "schemaUsage": true
+        }
+      },
+      "possibleTextualCallers": []
+    }
+  ],
+  "roleMemberships": [
+    {
+      "set": true,
+      "role": "anon",
+      "admin": false,
+      "member": "authenticator",
+      "grantor": "supabase_admin",
+      "inherit": false,
+      "principal": "authenticator"
+    },
+    {
+      "set": true,
+      "role": "authenticated",
+      "admin": false,
+      "member": "authenticator",
+      "grantor": "supabase_admin",
+      "inherit": false,
+      "principal": "authenticator"
+    },
+    {
+      "set": true,
+      "role": "service_role",
+      "admin": false,
+      "member": "authenticator",
+      "grantor": "supabase_admin",
+      "inherit": false,
+      "principal": "authenticator"
+    },
+    {
+      "set": true,
+      "role": "pg_monitor",
+      "admin": true,
+      "member": "postgres",
+      "grantor": "supabase_admin",
+      "inherit": true,
+      "principal": "postgres"
+    },
+    {
+      "set": true,
+      "role": "pg_read_all_settings",
+      "admin": false,
+      "member": "pg_monitor",
+      "grantor": "supabase_admin",
+      "inherit": true,
+      "principal": "postgres"
+    },
+    {
+      "set": true,
+      "role": "pg_read_all_stats",
+      "admin": false,
+      "member": "pg_monitor",
+      "grantor": "supabase_admin",
+      "inherit": true,
+      "principal": "postgres"
+    },
+    {
+      "set": true,
+      "role": "pg_stat_scan_tables",
+      "admin": false,
+      "member": "pg_monitor",
+      "grantor": "supabase_admin",
+      "inherit": true,
+      "principal": "postgres"
+    },
+    {
+      "set": true,
+      "role": "pg_signal_backend",
+      "admin": true,
+      "member": "postgres",
+      "grantor": "supabase_admin",
+      "inherit": true,
+      "principal": "postgres"
+    },
+    {
+      "set": true,
+      "role": "pg_read_all_data",
+      "admin": true,
+      "member": "postgres",
+      "grantor": "supabase_admin",
+      "inherit": true,
+      "principal": "postgres"
+    },
+    {
+      "set": true,
+      "role": "pg_create_subscription",
+      "admin": true,
+      "member": "postgres",
+      "grantor": "supabase_admin",
+      "inherit": true,
+      "principal": "postgres"
+    },
+    {
+      "set": true,
+      "role": "anon",
+      "admin": true,
+      "member": "postgres",
+      "grantor": "supabase_admin",
+      "inherit": true,
+      "principal": "postgres"
+    },
+    {
+      "set": true,
+      "role": "anon",
+      "admin": false,
+      "member": "authenticator",
+      "grantor": "supabase_admin",
+      "inherit": false,
+      "principal": "postgres"
+    },
+    {
+      "set": true,
+      "role": "authenticated",
+      "admin": true,
+      "member": "postgres",
+      "grantor": "supabase_admin",
+      "inherit": true,
+      "principal": "postgres"
+    },
+    {
+      "set": true,
+      "role": "authenticated",
+      "admin": false,
+      "member": "authenticator",
+      "grantor": "supabase_admin",
+      "inherit": false,
+      "principal": "postgres"
+    },
+    {
+      "set": true,
+      "role": "service_role",
+      "admin": false,
+      "member": "authenticator",
+      "grantor": "supabase_admin",
+      "inherit": false,
+      "principal": "postgres"
+    },
+    {
+      "set": true,
+      "role": "service_role",
+      "admin": true,
+      "member": "postgres",
+      "grantor": "supabase_admin",
+      "inherit": true,
+      "principal": "postgres"
+    },
+    {
+      "set": true,
+      "role": "authenticator",
+      "admin": true,
+      "member": "postgres",
+      "grantor": "supabase_admin",
+      "inherit": true,
+      "principal": "postgres"
+    },
+    {
+      "set": true,
+      "role": "supabase_privileged_role",
+      "admin": false,
+      "member": "postgres",
+      "grantor": "supabase_admin",
+      "inherit": true,
+      "principal": "postgres"
+    }
+  ],
+  "publicSchemaUsage": {
+    "anon": true,
+    "postgres": true,
+    "service_role": true,
+    "authenticated": true,
+    "authenticator": true
+  },
+  "extensionsPublicUsage": false,
+  "expectedProjectOperatorCheck": "lrzxrciozsujfpxbazmq"
+}

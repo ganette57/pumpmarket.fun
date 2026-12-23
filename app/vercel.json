@@ -1,0 +1,6 @@
+{
+  "crons": [
+    { "path": "/api/cron/finalize-no-disputes", "schedule": "0 2 * * *" },
+    { "path": "/api/cron/stale-no-propose", "schedule": "0 3 * * *" }
+  ]
+}

@@ -11,10 +11,10 @@ const MAX_DRIFT_MS = 2 * 60_000; // 2 minutes replay window
 
 export async function POST(
   req: Request,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const sessionId = params.id;
+    const sessionId = (await params).id;
     if (!sessionId) {
       return NextResponse.json({ error: "Missing session id" }, { status: 400 });
     }

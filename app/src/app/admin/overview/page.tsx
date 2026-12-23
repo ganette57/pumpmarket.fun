@@ -12,6 +12,7 @@ import AdminLiveMicroPanel from "@/components/admin/AdminLiveMicroPanel";
 import AdminFlashCryptoPanel from "@/components/admin/AdminFlashCryptoPanel";
 import AdminLiveOpsPanel from "@/components/admin/AdminLiveOpsPanel";
 import AdminPlayContestPanel from "@/components/admin/AdminPlayContestPanel";
+import AdminReferralsPanel from "@/components/admin/AdminReferralsPanel";
 import { solanaExplorerAddressUrl } from "@/utils/explorer";
 import { PLATFORM_WALLET } from "@/utils/solana";
 
@@ -103,6 +104,7 @@ type OverviewSection =
   | "crypto_flash"
   | "live_ops"
   | "play_contest"
+  | "referrals"
   | "resolutions";
 
 /* ========= Config ========= */
@@ -1201,6 +1203,10 @@ export default function AdminOverviewPage() {
       title: "Resolutions",
       description: "Pending/admin actions, resolved history, blocked markets and reports moderation.",
     },
+    referrals: {
+      title: "Referrals",
+      description: "Financial ledger, verified referral commissions and DEV payout preparation. No SOL execution.",
+    },
   };
 
   return (
@@ -1231,6 +1237,7 @@ export default function AdminOverviewPage() {
                   { id: "live_ops" as const, label: "Live Operations" },
                   { id: "play_contest" as const, label: "Play Contest" },
                   { id: "resolutions" as const, label: "Resolutions" },
+                  { id: "referrals" as const, label: "Referrals" },
                 ]).map((item) => (
                   <button
                     key={item.id}
@@ -1276,7 +1283,7 @@ export default function AdminOverviewPage() {
                 <div className="text-sm text-gray-400 mt-1">{sectionMeta[activeSection].description}</div>
               </div>
 
-              {operatorWallet ? (
+              {operatorWallet && activeSection !== "referrals" ? (
                 <div className="card-pump p-4 flex items-start justify-between gap-4">
                   <div className="min-w-0">
                     <div className="text-xs text-gray-500 uppercase tracking-wide">Operator Wallet</div>
@@ -1305,7 +1312,7 @@ export default function AdminOverviewPage() {
               ) : null}
 
               {/* KPI Cards */}
-              <div className="grid grid-cols-2 md:grid-cols-5 gap-3 md:gap-4">
+              {activeSection !== "referrals" && <div className="grid grid-cols-2 md:grid-cols-5 gap-3 md:gap-4">
                 <StatCard
                   label="Markets"
                   value={`${k.markets_total}`}
@@ -1335,7 +1342,7 @@ export default function AdminOverviewPage() {
                     text: "Verify on Explorer",
                   }}
                 />
-              </div>
+              </div>}
 
               {activeSection === "sports_flash" && <AdminLiveMicroPanel />}
 
@@ -1344,6 +1351,7 @@ export default function AdminOverviewPage() {
               {activeSection === "live_ops" && <AdminLiveOpsPanel />}
 
               {activeSection === "play_contest" && <AdminPlayContestPanel />}
+              {activeSection === "referrals" && <AdminReferralsPanel />}
 
               {activeSection === "resolutions" && (
                 <>
