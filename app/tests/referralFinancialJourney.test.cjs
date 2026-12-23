@@ -75,7 +75,7 @@ let groups=0;const pass=text=>console.log(`PASS ${++groups}: ${text}`);
   const backendLoad=loader({[path.join(root,'lib/referralFinancial/attribution/database.ts')]:mockDb},env);
   const capture=backendLoad('app/r/[code]/route.ts');
   const captured=await capture.GET(new Request(env.REFERRAL_ATTRIBUTION_ORIGIN+'/r/'+'a'.repeat(32)),{params:{code:'a'.repeat(32)}});
-  assert.equal(captured.headers.get('location'),env.REFERRAL_ATTRIBUTION_ORIGIN+'/referrals');
+  assert.equal(captured.headers.get('location'),env.REFERRAL_ATTRIBUTION_ORIGIN+'/');
   assert.ok(captured.headers.get('set-cookie').includes('__Host-fm-financial-invite='));
   assert.equal(commands[0].input.origin,env.REFERRAL_ATTRIBUTION_ORIGIN);
   const denied=await capture.GET(new Request('https://attacker.invalid/r/'+'a'.repeat(32)),{params:{code:'a'.repeat(32)}});
@@ -115,7 +115,7 @@ let groups=0;const pass=text=>console.log(`PASS ${++groups}: ${text}`);
   }
   const localRoute=loader({[path.join(root,'lib/referralFinancial/attribution/database.ts')]:mockDb},localEnv)('app/r/[code]/route.ts');
   const localCapture=await localRoute.GET(new Request('http://localhost:3000/r/'+'a'.repeat(32)),{params:{code:'a'.repeat(32)}});
-  assert.equal(localCapture.status,303);assert.equal(localCapture.headers.get('location'),'http://localhost:3000/referrals');
+  assert.equal(localCapture.status,303);assert.equal(localCapture.headers.get('location'),'http://localhost:3000/');
   const cookieHeader=localCapture.headers.get('set-cookie');
   assert.ok(cookieHeader.includes('fm-financial-invite-local-dev='));assert.ok(cookieHeader.includes('HttpOnly'));
   assert.ok(/SameSite=lax/i.test(cookieHeader));assert.ok(!/;\s*Secure/i.test(cookieHeader));assert.ok(!/;\s*Domain=/i.test(cookieHeader));

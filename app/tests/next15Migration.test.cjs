@@ -33,7 +33,7 @@ test('Next15 financial capture awaits promised params and retains secure cookie/
     },
   } })('app/r/[code]/route.ts');
   const response = await route.GET(new Request('https://migration.example.test/r/'+ 'a'.repeat(32)), { params: Promise.resolve({ code: 'a'.repeat(32) }) });
-  assert.equal(response.status, 303); assert.equal(response.headers.get('location'), 'https://migration.example.test/referrals');
+  assert.equal(response.status, 303); assert.equal(response.headers.get('location'), 'https://migration.example.test/');
   assert.match(response.headers.get('set-cookie'), /HttpOnly/); assert.match(response.headers.get('set-cookie'), /Secure/);
   assert.equal(calls[0].input.code, 'a'.repeat(32)); assert.equal(calls[0].action, 'capture');
 });

@@ -148,7 +148,7 @@ const sign = (value, secret = key.secretKey) => bs58.encode(nacl.sign.detached(
     backendResponse = { reused:false, expires_at:new Date(Date.now()+security.INVITE_TTL_SECONDS*1000).toISOString() };
     assert.equal((await route.GET(new Request('https://evil.invalid/r/'+'a'.repeat(32)),{params:{code:'a'.repeat(32)}})).status,403);
     const capture = await route.GET(new Request('https://funmarket.app/r/'+'a'.repeat(32)+'?redirect=https://evil.invalid'),{params:{code:'a'.repeat(32)}});
-    assert.equal(capture.headers.get('location'),'https://funmarket.app/referrals');
+    assert.equal(capture.headers.get('location'),'https://funmarket.app/');
     const cookie = capture.headers.get('set-cookie');
     for (const flag of ['HttpOnly','Secure','SameSite=lax','Max-Age=2592000','Path=/']) assert.ok(cookie.includes(flag),flag);
     backendResponse = { reused:true, expires_at:new Date().toISOString() };

@@ -16,7 +16,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ code
       code, existing_hash: previous ? tokenHash(previous) : null, token_hash: tokenHash(token),
       environment: financialEnvironment(), origin: financialOrigin(),
     });
-    const response = NextResponse.redirect(`${financialOrigin()}/referrals`, 303);
+    const response = NextResponse.redirect(`${financialOrigin()}/`, 303);
     response.headers.set("Cache-Control", "no-store");
     if (!capture.reused) response.cookies.set(financialInviteCookieOptions().name, token, {
       ...financialInviteCookieOptions(),
